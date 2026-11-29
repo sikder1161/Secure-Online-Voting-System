@@ -3,6 +3,7 @@ from django.db import models
 from django.utils import timezone
 
 
+
 class VotingUserManager(UserManager):
     def create_superuser(self, username, email=None, password=None, **extra_fields):
         extra_fields["role"] = self.model.Role.SYSTEM_ADMIN
@@ -125,7 +126,11 @@ class SecurityEvent(models.Model):
         PASSWORD_RESET_REQUEST = "PASSWORD_RESET_REQ", "Password recovery requested"
         PASSWORD_RESET_DONE = "PASSWORD_RESET_DONE", "Password recovered"
         NEW_SIGNIN_CONTEXT = "NEW_SIGNIN_CONTEXT", "New sign-in context"
-
+        VOTE_ACCEPTED = "VOTE_ACCEPTED", "Vote accepted"
+        VOTE_REJECTED = "VOTE_REJECTED", "Vote rejected"
+        ELIGIBILITY_CHANGED = "ELIGIBILITY_CHANGED", "Eligibility changed"
+        CANDIDATE_EDITED = "CANDIDATE_EDITED", "Candidate edited"
+        RESULT_PUBLISHED = "RESULT_PUBLISHED", "Result published"
     event_type = models.CharField(max_length=30, choices=Type.choices, db_index=True)
     actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True,
                               blank=True, related_name="security_events")

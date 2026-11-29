@@ -6,6 +6,15 @@ from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from accounts.models import SecurityEvent
+from accounts.signals import log_event
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.http import HttpResponseForbidden
+from accounts.models import SecurityEvent
+from accounts.signals import log_event
+from .models import ElectionResultPublication
+from .results import tally_election
 
 from .forms import CandidateForm, ElectionForm
 from .models import (
@@ -228,6 +237,19 @@ def candidate_edit(request, pk):
             form.add_error(None, exc)
 
         else:
+            log_event(
+                SecurityEvent.Type.CANDIDATE_EDITED,
+                actor=request.user,
+                request=request,
+                election_id=candidate.election_id,
+                outcome="SUCCESS",
+                action="EDIT"
+            )
+
+            messages.success(
+                request,
+                'Candidate updated successfully.'
+            )
             messages.success(
                 request,
                 'Candidate updated successfully.'
@@ -421,6 +443,17 @@ def approve_voter(request, pk):
         }
     )
 
+    log_event(
+        SecurityEvent.Type.ELIGIBILITY_CHANGED,
+        actor=request.user,
+        target_id=voter.pk,
+        request=request,
+        election_id=election.pk,
+        outcome="SUCCESS",
+        action=decision
+    )
+
+
     messages.success(
         request,
         'Election-specific voter decision saved.'
@@ -449,6 +482,16 @@ def vote(request, pk):
         )
 
     except (ValidationError, ValueError, TypeError) as exc:
+
+        log_event(
+            SecurityEvent.Type.VOTE_REJECTED,
+            actor=request.user,
+            request=request,
+            election_id=election.pk,
+            outcome="REJECTED",
+            reason="vote_validation_failed"
+        )
+
 
         if isinstance(exc, ValidationError):
             error_message = '; '.join(exc.messages)
@@ -647,3 +690,152 @@ def election_delete(request, pk):
     )
     return redirect("elections:list")
 
+
+# FR12 — Election Result Review
+
+@login_required
+def election_results(request, pk):
+    election = get_object_or_404(Election, pk=pk)
+
+    is_authority = (
+        request.user.is_active
+        and request.user.role in (
+            request.user.Role.AUTHORITY,
+            request.user.Role.SYSTEM_ADMIN,
+        )
+    )
+
+    publication = ElectionResultPublication.objects.filter(
+        election=election
+    ).first()
+
+    # Published results can be viewed after closure.
+    if publication is not None:
+        if timezone.now() < election.ends_at:
+            return HttpResponseForbidden(
+                "Results are unavailable before election closure."
+            )
+
+        return render(
+            request,
+            "elections/results.html",
+            {
+                "election": election,
+                "tally": publication.results,
+                "published": True,
+                "is_authority": is_authority,
+            },
+        )
+
+    # Unpublished results are restricted to authorities.
+    if not is_authority:
+        return HttpResponseForbidden(
+            "Election results have not been published."
+        )
+
+    if (
+        election.status != Election.Status.SCHEDULED
+        or timezone.now() < election.ends_at
+    ):
+        return HttpResponseForbidden(
+            "Election has not closed."
+        )
+
+    try:
+        tally = tally_election(election)
+    except (ValidationError, RuntimeError):
+        messages.error(
+            request,
+            "Tally verification failed. "
+            "Review ballot integrity and server configuration."
+        )
+        return redirect("elections:detail", pk=pk)
+
+    return render(
+        request,
+        "elections/results.html",
+        {
+            "election": election,
+            "tally": tally,
+            "published": False,
+            "is_authority": True,
+        },
+    )
+
+
+# FR12 — Controlled Result Publication
+
+@login_required
+@require_POST
+def publish_election_results(request, pk):
+
+    if (
+        not request.user.is_active
+        or request.user.role not in (
+            request.user.Role.AUTHORITY,
+            request.user.Role.SYSTEM_ADMIN,
+        )
+    ):
+        return HttpResponseForbidden(
+            "Election authority role required."
+        )
+
+    with transaction.atomic():
+        election = get_object_or_404(
+            Election.objects.select_for_update(),
+            pk=pk
+        )
+
+        if (
+            election.status != Election.Status.SCHEDULED
+            or timezone.now() < election.ends_at
+        ):
+            return HttpResponseForbidden(
+                "Election must be closed before publication."
+            )
+
+        if ElectionResultPublication.objects.filter(
+            election=election
+        ).exists():
+            return HttpResponseForbidden(
+                "Results have already been published."
+            )
+
+        try:
+            tally = tally_election(election)
+        except (ValidationError, RuntimeError):
+            return HttpResponseForbidden(
+                "Ballot integrity verification failed."
+            )
+
+        ElectionResultPublication.objects.create(
+            election=election,
+            results=tally,
+            total_votes=tally["total_votes"],
+            published_by=request.user,
+        )
+
+        log_event(
+            SecurityEvent.Type.RESULT_PUBLISHED,
+            actor=request.user,
+            request=request,
+            election_id=election.pk,
+            outcome="SUCCESS",
+            action="PUBLISH",
+        )
+
+    messages.success(
+        request,
+        "Election results published successfully."
+    )
+
+    return redirect("elections:results", pk=pk)
+@login_required
+def results_list(request):
+    elections = Election.objects.all().order_by("-ends_at")
+
+    return render(
+        request,
+        "elections/results_list.html",
+        {"elections": elections},
+    )

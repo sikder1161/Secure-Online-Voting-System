@@ -16,8 +16,19 @@ logger = logging.getLogger(__name__)
 
 def log_event(kind, actor=None, target_id=None, request=None, **details):
     # Explicit allowlist, never OTP, password, reset token, session cookie, or ballot data.
-    allowed = {key: str(value)[:96] for key, value in details.items()
-               if key in {'username', 'reason', 'action'}}
+    
+    allowed = {
+        key: str(value)[:96]
+        for key, value in details.items()
+        if key in {
+            'username',
+            'reason',
+            'action',
+            'election_id',
+            'outcome',
+        }
+    }
+
     device, context_hash = client_device(request)
     return SecurityEvent.objects.create(
         event_type=kind,

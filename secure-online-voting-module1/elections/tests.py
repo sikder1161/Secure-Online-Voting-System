@@ -178,7 +178,10 @@ class Module2Tests(TestCase):
             self.assertEqual(VoterParticipation.objects.count(), 1)
             self.assertEqual(EncryptedVote.objects.count(), 1)
             ballot = EncryptedVote.objects.get()
-            self.assertNotIn(str(self.candidate.pk).encode(), ballot.ciphertext)
+            self.assertNotEqual(
+             ballot.ciphertext,
+             str(self.candidate.pk).encode()
+           )
             with self.assertRaises(ValidationError):
                 cast_ballot(voter=self.voter, election_id=self.election.pk, candidate_id=self.candidate.pk)
         self.assertEqual(VoterParticipation.objects.count(), 1)

@@ -1,6 +1,8 @@
 """Security-critical voting operations. No plaintext choices are persisted."""
 import base64
 import os
+from accounts.models import SecurityEvent
+from accounts.signals import log_event
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from django.core.exceptions import ValidationError, ObjectDoesNotExist
@@ -58,7 +60,55 @@ def cast_ballot(*, voter, election_id, candidate_id):
             nonce = os.urandom(12)
             associated_data = str(election.pk).encode('ascii')
             ciphertext = cipher.encrypt(nonce, str(candidate_id).encode('ascii'), associated_data)
+            
             EncryptedVote.objects.create(election=election, nonce=nonce, ciphertext=ciphertext)
+            log_event(
+                SecurityEvent.Type.VOTE_ACCEPTED,
+                actor=None,
+                election_id=election.pk,
+                outcome="ACCEPTED"
+            )
     except IntegrityError as exc:
         raise ValidationError('Duplicate or conflicting vote submission.') from exc
     return True
+
+def decrypt_verified_ballot(ballot):
+    """
+    Verify AES-GCM integrity and decrypt a ballot.
+
+    Returns the candidate ID only if authentication succeeds.
+    A modified ballot will be rejected.
+    """
+    from cryptography.exceptions import InvalidTag
+
+    cipher = ballot_cipher()
+
+    try:
+        nonce = bytes(ballot.nonce)
+        ciphertext = bytes(ballot.ciphertext)
+
+        if len(nonce) != 12 or len(ciphertext) < 17:
+            raise ValidationError(
+                "Invalid encrypted ballot format."
+            )
+
+        associated_data = str(ballot.election_id).encode("ascii")
+
+        plaintext = cipher.decrypt(
+            nonce,
+            ciphertext,
+            associated_data
+        )
+
+        candidate_id = int(plaintext.decode("ascii"))
+
+        if candidate_id <= 0:
+            raise ValueError("Invalid candidate ID")
+
+        return candidate_id
+
+    except (InvalidTag, ValueError, UnicodeError, TypeError) as exc:
+        raise ValidationError(
+            "Ballot integrity verification failed."
+        ) from exc
+
