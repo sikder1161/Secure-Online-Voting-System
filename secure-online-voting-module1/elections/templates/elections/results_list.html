@@ -1,0 +1,66 @@
+
+{% extends "base.html" %}
+
+{% block title %}Election Results | Secure Voting System{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-3">
+
+    <h2 class="mb-3">Election Results</h2>
+
+    <p class="text-muted mb-4">
+        Select an election to view its results.
+    </p>
+
+    <div class="row g-3">
+
+        {% for election in elections %}
+
+        <div class="col-md-6">
+
+            <div class="card shadow-sm h-100">
+                <div class="card-body p-4">
+
+                    <h4>{{ election.title }}</h4>
+
+                    <p class="text-muted">
+                        {{ election.description }}
+                    </p>
+
+                    <p>
+                        <strong>Status:</strong>
+                        {{ election.status }}
+                    </p>
+
+                    <p>
+                        <strong>End Date:</strong>
+                        {{ election.ends_at|date:"d M Y, h:i A" }}
+                    </p>
+
+                    <a href="{% url 'elections:results' election.pk %}"
+                       class="btn btn-outline-primary">
+                        View Results
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {% empty %}
+
+        <div class="col-12">
+            <div class="alert alert-info">
+                No elections available.
+            </div>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+{% endblock %}

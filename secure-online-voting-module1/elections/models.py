@@ -94,3 +94,21 @@ class EncryptedVote(models.Model):
     nonce = models.BinaryField(max_length=12, unique=True)
     ciphertext = models.BinaryField()
     submitted_at = models.DateTimeField(auto_now_add=True)
+
+class ElectionResultPublication(models.Model):
+    election = models.OneToOneField(
+        Election,
+        on_delete=models.PROTECT,
+        related_name="result_publication"
+    )
+    results = models.JSONField(default=dict)
+    total_votes = models.PositiveIntegerField(default=0)
+    published_at = models.DateTimeField(default=timezone.now)
+    published_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="published_election_results"
+    )
+
+    def __str__(self):
+        return f"Published results: {self.election.title}"
