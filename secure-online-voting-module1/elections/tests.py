@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import Election, Candidate, VoterEligibility, VoterParticipation, EncryptedVote
-from .services import cast_ballot
+from .services import cast_ballot, decrypt_verified_ballot
 from accounts.models import VoterProfile, EmailVerification
 
 User = get_user_model()
@@ -179,10 +179,74 @@ class Module2Tests(TestCase):
             self.assertEqual(EncryptedVote.objects.count(), 1)
             ballot = EncryptedVote.objects.get()
             self.assertNotEqual(
-             ballot.ciphertext,
-             str(self.candidate.pk).encode()
-           )
+                bytes(ballot.ciphertext),
+                str(self.candidate.pk).encode(),
+            )
+            self.assertEqual(len(bytes(ballot.nonce)), 12)
+            self.assertEqual(decrypt_verified_ballot(ballot), self.candidate.pk)
             with self.assertRaises(ValidationError):
                 cast_ballot(voter=self.voter, election_id=self.election.pk, candidate_id=self.candidate.pk)
         self.assertEqual(VoterParticipation.objects.count(), 1)
         self.assertEqual(EncryptedVote.objects.count(), 1)
+
+    def test_cast_ballots_are_encrypted_and_have_unique_nonces(self):
+        second_voter = User.objects.create_user(
+            username='voter3',
+            email='voter3@example.com',
+            password='t',
+            role='VOTER',
+        )
+        VoterEligibility.objects.create(
+            election=self.election,
+            voter=second_voter,
+            decision=VoterEligibility.Decision.APPROVED,
+            reviewed_by=self.admin_user,
+            reviewed_at=timezone.now(),
+        )
+
+        voters = (
+            (self.voter, 'VOTE-FR9-FIRST'),
+            (second_voter, 'VOTE-FR9-SECOND'),
+        )
+        for voter, institutional_id in voters:
+            profile, _ = VoterProfile.objects.get_or_create(
+                user=voter,
+                defaults={'institutional_id': institutional_id},
+            )
+            profile.date_of_birth = date(2000, 1, 1)
+            profile.verification_status = VoterProfile.Verification.APPROVED
+            profile.save()
+            EmailVerification.objects.update_or_create(
+                user=voter,
+                defaults={
+                    'verified_email': voter.email,
+                    'verified_at': timezone.now(),
+                },
+            )
+
+        key = base64.urlsafe_b64encode(os.urandom(32)).decode('ascii')
+        with patch.dict(os.environ, {'VOTE_ENCRYPTION_KEY': key}):
+            for voter, _ in voters:
+                cast_ballot(
+                    voter=voter,
+                    election_id=self.election.pk,
+                    candidate_id=self.candidate.pk,
+                )
+
+            ballots = list(EncryptedVote.objects.filter(election=self.election))
+
+            self.assertEqual(len(ballots), 2)
+            self.assertTrue(all(len(bytes(ballot.nonce)) == 12 for ballot in ballots))
+            self.assertEqual(
+                len({bytes(ballot.nonce) for ballot in ballots}),
+                len(ballots),
+            )
+            for ballot in ballots:
+                self.assertNotEqual(
+                    bytes(ballot.ciphertext),
+                    str(self.candidate.pk).encode(),
+                )
+                self.assertEqual(
+                    decrypt_verified_ballot(ballot),
+                    self.candidate.pk,
+                )

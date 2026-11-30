@@ -8,7 +8,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase
 
-from .services import decrypt_verified_ballot
+from .services import ballot_cipher, decrypt_verified_ballot
 
 
 class VoteIntegrityTests(SimpleTestCase):
@@ -69,6 +69,24 @@ class VoteIntegrityTests(SimpleTestCase):
         result = decrypt_verified_ballot(ballot)
 
         self.assertEqual(result, self.candidate_id)
+
+    def test_incorrect_key_is_rejected(self):
+        wrong_key = base64.urlsafe_b64encode(os.urandom(32)).decode("ascii")
+        ballot = self.make_ballot()
+
+        with patch.dict(os.environ, {"VOTE_ENCRYPTION_KEY": wrong_key}):
+            with self.assertRaises(ValidationError):
+                decrypt_verified_ballot(ballot)
+
+    def test_malformed_key_encoding_is_rejected(self):
+        encoded_key = base64.urlsafe_b64encode(self.key).decode("ascii")
+
+        with patch.dict(
+            os.environ,
+            {"VOTE_ENCRYPTION_KEY": f"!{encoded_key}"},
+        ):
+            with self.assertRaises(RuntimeError):
+                ballot_cipher()
 
     # Test 2 — Modified ciphertext must fail
     def test_modified_ciphertext(self):
