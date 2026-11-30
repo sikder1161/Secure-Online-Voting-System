@@ -1,13 +1,14 @@
 """Security-critical voting operations. No plaintext choices are persisted."""
 import base64
+import binascii
 import os
+
 from accounts.models import SecurityEvent
 from accounts.signals import log_event
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from django.core.exceptions import ValidationError, ObjectDoesNotExist
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import IntegrityError, transaction
-from django.utils import timezone
 
 from .models import Candidate, Election, VoterEligibility, VoterParticipation, EncryptedVote
 
@@ -17,8 +18,8 @@ def ballot_cipher():
     if not encoded:
         raise RuntimeError('VOTE_ENCRYPTION_KEY is not configured: voting is disabled.')
     try:
-        key = base64.urlsafe_b64decode(encoded)
-    except Exception as exc:
+        key = base64.b64decode(encoded, altchars=b'-_', validate=True)
+    except (binascii.Error, ValueError) as exc:
         raise RuntimeError('Invalid VOTE_ENCRYPTION_KEY encoding.') from exc
     if len(key) != 32:
         raise RuntimeError('VOTE_ENCRYPTION_KEY must encode exactly 32 bytes.')
@@ -60,7 +61,7 @@ def cast_ballot(*, voter, election_id, candidate_id):
             nonce = os.urandom(12)
             associated_data = str(election.pk).encode('ascii')
             ciphertext = cipher.encrypt(nonce, str(candidate_id).encode('ascii'), associated_data)
-            
+
             EncryptedVote.objects.create(election=election, nonce=nonce, ciphertext=ciphertext)
             log_event(
                 SecurityEvent.Type.VOTE_ACCEPTED,
@@ -71,6 +72,7 @@ def cast_ballot(*, voter, election_id, candidate_id):
     except IntegrityError as exc:
         raise ValidationError('Duplicate or conflicting vote submission.') from exc
     return True
+
 
 def decrypt_verified_ballot(ballot):
     """
