@@ -1,112 +1,566 @@
+
 {% load static %}
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0d1632">
-  <title>{% block title %}Secure Voting System{% endblock %}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="{% static 'css/voting-modern.css' %}" rel="stylesheet">
-  {% block extra_css %}{% endblock %}
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0d1632">
+
+    <title>{% block title %}Secure Voting System{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{% static 'css/voting-modern.css' %}" rel="stylesheet">
+
+    <style>
+        /* LAB FINAL Q1 - HORIZONTAL NAVIGATION */
+
+        .dashboard-body .app-shell {
+            display: block !important;
+            min-height: 100vh;
+        }
+
+        .dashboard-body .app-sidebar {
+            position: relative !important;
+            inset: auto !important;
+            transform: none !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: none !important;
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible !important;
+            background: #101936 !important;
+            box-shadow: none !important;
+            z-index: 20;
+        }
+
+        .dashboard-body .sidebar-inner {
+            display: flex !important;
+            flex-direction: column !important;
+            width: 100% !important;
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible !important;
+            padding: 0 !important;
+            gap: 0 !important;
+        }
+
+        .dashboard-body .topnav-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 15px 35px;
+            border-bottom: 1px solid rgba(255,255,255,.12);
+        }
+
+        .dashboard-body .topnav-header .brand {
+            display: inline-flex !important;
+            align-items: center;
+            gap: 12px;
+            width: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            color: #fff !important;
+            text-decoration: none;
+        }
+
+        .dashboard-body .topnav-header .brand-text {
+            color: #fff !important;
+        }
+
+        .dashboard-body .topnav-links {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: wrap !important;
+            align-items: center !important;
+            justify-content: flex-start;
+            gap: 5px;
+            padding: 10px 24px;
+            width: 100%;
+        }
+
+        .dashboard-body .topnav-links .side-link,
+        .dashboard-body .topnav-links .nav-link {
+            display: inline-flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 8px !important;
+            width: auto !important;
+            min-height: 40px;
+            margin: 0 !important;
+            padding: 9px 13px !important;
+            border: 0 !important;
+            border-radius: 9px;
+            color: #dbe3fa !important;
+            font-size: 13px !important;
+            font-weight: 600;
+            line-height: 1.3 !important;
+            white-space: nowrap;
+            text-decoration: none !important;
+            background: transparent;
+        }
+
+        .dashboard-body .topnav-links .side-link:hover,
+        .dashboard-body .topnav-links .nav-link:hover,
+        .dashboard-body .topnav-links .active {
+            color: white !important;
+            background: #293a71 !important;
+        }
+
+        .dashboard-body .topnav-links .icon {
+            width: 17px !important;
+            height: 17px !important;
+            flex-shrink: 0;
+        }
+
+        .dashboard-body .topnav-group {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .dashboard-body .topnav-divider {
+            height: 24px;
+            width: 1px;
+            background: rgba(255,255,255,.17);
+            margin: 0 8px;
+        }
+
+        .dashboard-body .topnav-actions form {
+            margin: 0;
+        }
+
+        .dashboard-body .topnav-actions .sidebar-logout {
+            display: inline-flex !important;
+            align-items: center;
+            gap: 8px;
+            width: auto !important;
+            padding: 9px 14px !important;
+            border: 1px solid rgba(255,255,255,.25) !important;
+            border-radius: 9px;
+            background: #24345f !important;
+            color: white !important;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .dashboard-body .topnav-actions .sidebar-logout .icon {
+            width: 17px;
+            height: 17px;
+        }
+
+        .dashboard-body .app-main {
+            width: 100% !important;
+            min-width: 0 !important;
+            margin: 0 !important;
+            margin-left: 0 !important;
+            padding: 0 !important;
+            flex: 1;
+        }
+
+        .dashboard-body .app-topbar {
+            width: 100% !important;
+            margin: 0 !important;
+        }
+
+        .dashboard-body .main-content {
+            width: 100%;
+            min-width: 0;
+        }
+
+        .dashboard-body .sidebar-scrim,
+        .dashboard-body .mobile-toggle {
+            display: none !important;
+        }
+
+        @media (max-width: 900px) {
+            .dashboard-body .topnav-header {
+                padding: 14px 18px;
+            }
+
+            .dashboard-body .topnav-links {
+                padding: 10px 12px;
+                gap: 3px;
+            }
+
+            .dashboard-body .topnav-links .side-link,
+            .dashboard-body .topnav-links .nav-link {
+                font-size: 12px !important;
+                padding: 9px !important;
+            }
+
+            .dashboard-body .topnav-divider {
+                display: none;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .dashboard-body .topnav-header {
+                flex-wrap: wrap;
+            }
+
+            .dashboard-body .topnav-links {
+                flex-wrap: nowrap !important;
+                overflow-x: auto !important;
+                justify-content: flex-start;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .dashboard-body .topnav-group {
+                flex-wrap: nowrap;
+                flex-shrink: 0;
+            }
+
+            .dashboard-body .topnav-links a {
+                flex-shrink: 0;
+            }
+
+            .dashboard-body .topbar-right {
+                gap: 8px;
+            }
+
+            .dashboard-body .topbar-session,
+            .dashboard-body .topbar-separator {
+                display: none;
+            }
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
 </head>
+
 <body class="{% if user.is_authenticated %}dashboard-body{% else %}auth-body{% endif %}">
+
 {% include 'partials/icons.html' %}
+
 {% if user.is_authenticated %}
+
 <div class="app-shell">
-  <div class="sidebar-scrim" data-close-sidebar></div>
-  <aside class="app-sidebar" id="primary-navigation" aria-label="Main navigation">
-    <div class="sidebar-inner">
-      <a class="brand" href="{% url 'accounts:dashboard' %}">
-        <span class="brand-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></span>
-        <span class="brand-text"><strong>Secure Voting System</strong></span>
-      </a>
-      <div class="sidebar-divider"></div>
-      <div class="side-section-label">WORKSPACE</div>
-      <nav class="side-nav" aria-label="Workspace">
-        <a class="side-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'accounts:dashboard' %}"><svg class="icon"><use href="#i-grid"></use></svg><span>Overview</span></a>
-        {% if user.is_superuser or user.is_staff and user.role == 'ELECTION_ADMIN' or user.is_staff and user.role == 'SYSTEM_ADMIN' %}
-        <a class="side-link {% if request.resolver_match.url_name == 'voter_list' %}active{% endif %}" href="{% url 'accounts:voter_list' %}"><svg class="icon"><use href="#i-users"></use></svg><span>Voter management</span></a>
-        <a class="side-link {% if request.resolver_match.url_name == 'security_dashboard' %}active{% endif %}" href="{% url 'accounts:security_dashboard' %}"><svg class="icon"><use href="#i-shield"></use></svg><span>Security events</span></a>
-        {% if user.is_superuser %}<a class="side-link" href="{% url 'admin:index' %}"><svg class="icon"><use href="#i-settings"></use></svg><span>System admin</span></a>{% endif %}
-        {% else %}
-        {% if user.role == 'VOTER' %}<a class="side-link {% if request.resolver_match.url_name == 'edit_profile' %}active{% endif %}" href="{% url 'accounts:edit_profile' %}"><svg class="icon"><use href="#i-id"></use></svg><span>My profile</span></a>{% endif %}
-        {% endif %}
-      </nav>
-      <div class="side-section-label section-spaced">ELECTIONS <span class="mini-text">MODULE 2</span></div>
-      <nav class="side-nav" aria-label="Upcoming modules">
-        
-{% if request.user.role == 'ELECTION_ADMIN' %}
 
-<a class="nav-link" href="{% url 'elections:list' %}">
-    <svg class="icon"><use href="#i-vote"></use></svg>
-    <span>Manage Elections</span>
+    <!-- HORIZONTAL NAVIGATION -->
+    <header class="app-sidebar" id="primary-navigation">
+
+        <div class="sidebar-inner">
+
+            <div class="topnav-header">
+
+                <!-- BRAND -->
+                <a class="brand" href="{% url 'accounts:dashboard' %}">
+                    <span class="brand-icon">
+                        <svg class="icon" aria-hidden="true">
+                            <use href="#i-shield"></use>
+                        </svg>
+                    </span>
+
+                    <span class="brand-text">
+                        <strong>Secure Voting System</strong>
+                    </span>
+                </a>
+
+                <!-- LOGOUT -->
+                <div class="topnav-actions">
+                    <form method="post"
+                          action="{% url 'accounts:logout' %}">
+                        {% csrf_token %}
+
+                        <button type="submit" class="sidebar-logout">
+                            <svg class="icon">
+                                <use href="#i-logout"></use>
+                            </svg>
+                            Sign out
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+
+            <!-- NAVIGATION LINKS -->
+            <nav class="topnav-links" aria-label="Main navigation">
+
+                <!-- WORKSPACE -->
+                <div class="topnav-group">
+
+                    <a class="side-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
+                       href="{% url 'accounts:dashboard' %}">
+                        <svg class="icon">
+                            <use href="#i-grid"></use>
+                        </svg>
+                        <span>Overview</span>
+                    </a>
+
+                    {% if user.is_superuser or user.is_staff and user.role == 'ELECTION_ADMIN' or user.is_staff and user.role == 'SYSTEM_ADMIN' %}
+
+                    <a class="side-link {% if request.resolver_match.url_name == 'voter_list' %}active{% endif %}"
+                       href="{% url 'accounts:voter_list' %}">
+                        <svg class="icon">
+                            <use href="#i-users"></use>
+                        </svg>
+                        <span>Voter Management</span>
+                    </a>
+
+                    <a class="side-link {% if request.resolver_match.url_name == 'security_dashboard' %}active{% endif %}"
+                       href="{% url 'accounts:security_dashboard' %}">
+                        <svg class="icon">
+                            <use href="#i-shield"></use>
+                        </svg>
+                        <span>Security Events</span>
+                    </a>
+
+                    {% if user.is_superuser %}
+                    <a class="side-link"
+                       href="{% url 'admin:index' %}">
+                        <svg class="icon">
+                            <use href="#i-settings"></use>
+                        </svg>
+                        <span>System Admin</span>
+                    </a>
+                    {% endif %}
+
+                    {% else %}
+
+                    {% if user.role == 'VOTER' %}
+                    <a class="side-link {% if request.resolver_match.url_name == 'edit_profile' %}active{% endif %}"
+                       href="{% url 'accounts:edit_profile' %}">
+                        <svg class="icon">
+                            <use href="#i-id"></use>
+                        </svg>
+                        <span>My Profile</span>
+                    </a>
+                    {% endif %}
+
+                    {% endif %}
+
+                </div>
+
+                <span class="topnav-divider"></span>
+
+                <!-- ELECTIONS -->
+                <div class="topnav-group">
+
+                    {% if user.role == 'ELECTION_ADMIN' %}
+
+                    <a class="side-link"
+                       href="{% url 'elections:list' %}">
+                        <svg class="icon">
+                            <use href="#i-vote"></use>
+                        </svg>
+                        <span>Manage Elections</span>
+                    </a>
+
+                    <a class="side-link"
+                       href="{% url 'elections:create' %}">
+                        <svg class="icon">
+                            <use href="#i-vote"></use>
+                        </svg>
+                        <span>Create Election</span>
+                    </a>
+
+                    <a class="side-link"
+                       href="{% url 'elections:list' %}">
+                        <svg class="icon">
+                            <use href="#i-users"></use>
+                        </svg>
+                        <span>Manage Candidates</span>
+                    </a>
+
+                    {% else %}
+
+                    <a class="side-link"
+                       href="{% url 'elections:list' %}">
+                        <svg class="icon">
+                            <use href="#i-vote"></use>
+                        </svg>
+                        <span>Available Elections</span>
+                    </a>
+                    <a class="side-link"
+   href="{% url 'elections:candidate_registration' %}">
+    <svg class="icon">
+        <use href="#i-users"></use>
+    </svg>
+    <span>Become a Candidate</span>
 </a>
 
-<a class="nav-link" href="{% url 'elections:create' %}">
-    <svg class="icon"><use href="#i-vote"></use></svg>
-    <span>Create Election</span>
-</a>
+                    {% endif %}
 
-<a class="nav-link" href="{% url 'elections:list' %}">
-    <svg class="icon"><use href="#i-users"></use></svg>
-    <span>Manage Candidates</span>
-</a>
+                    <a class="side-link {% if request.resolver_match.url_name == 'results_list' %}active{% endif %}"
+                       href="{% url 'elections:results_list' %}">
+                        <svg class="icon">
+                            <use href="#i-chart"></use>
+                        </svg>
+                        <span>View Results</span>
+                    </a>
 
-{% else %}
+                </div>
 
-<a class="nav-link" href="{% url 'elections:list' %}">
-    <svg class="icon"><use href="#i-vote"></use></svg>
-    <span>Available Elections</span>
-</a>
+                <span class="topnav-divider"></span>
 
-{% endif %}
+                <!-- ACCOUNT -->
+                <div class="topnav-group">
 
-<a class="side-link" href="{% url 'elections:results_list' %}">
-    <svg class="icon"><use href="#i-chart"></use></svg>
-    <span>View Results</span>
-</a>
+                    <a class="side-link {% if request.resolver_match.url_name == 'password_change' %}active{% endif %}"
+                       href="{% url 'accounts:password_change' %}">
+                        <svg class="icon">
+                            <use href="#i-lock"></use>
+                        </svg>
+                        <span>Security Settings</span>
+                    </a>
 
+                    <a class="side-link {% if request.resolver_match.url_name == 'account_activity' %}active{% endif %}"
+                       href="{% url 'accounts:account_activity' %}">
+                        <svg class="icon">
+                            <use href="#i-shield"></use>
+                        </svg>
+                        <span>Account Activity</span>
+                    </a>
 
-      </nav>
-      <div class="side-section-label section-spaced">ACCOUNT</div>
-      <nav class="side-nav" aria-label="Account">
-        <a class="side-link {% if request.resolver_match.url_name == 'password_change' %}active{% endif %}" href="{% url 'accounts:password_change' %}"><svg class="icon"><use href="#i-lock"></use></svg><span>Security settings</span></a>
-        <a class="side-link {% if request.resolver_match.url_name == 'account_activity' %}active{% endif %}" href="{% url 'accounts:account_activity' %}"><svg class="icon"><use href="#i-shield"></use></svg><span>Account activity</span></a>
-      </nav>
-      <div class="sidebar-bottom">
-        <div class="sidebar-security"><div class="security-mark"><svg class="icon"><use href="#i-shield"></use></svg></div><div><strong>Protected workspace</strong><span>Role-based access enabled</span></div></div>
-        <form method="post" action="{% url 'accounts:logout' %}" class="m-0">{% csrf_token %}<button type="submit" class="sidebar-logout"><svg class="icon"><use href="#i-logout"></use></svg> Sign out</button></form>
-      </div>
-    </div>
-  </aside>
-  <div class="app-main">
-    <header class="app-topbar">
-      <div class="d-flex align-items-center gap-3">
-        <button class="mobile-toggle" type="button" aria-controls="primary-navigation" aria-label="Open navigation" aria-expanded="false" data-toggle-sidebar><svg class="icon"><use href="#i-menu"></use></svg></button>
-        <div><div class="topbar-eyebrow">SECURE VOTING SYSTEM</div><div class="topbar-title">{% block topbar_title %}Dashboard{% endblock %}</div></div>
-      </div>
-      <div class="topbar-right"><span class="topbar-dot"></span><span class="topbar-session">Session active</span><span class="topbar-separator"></span><span class="user-avatar">{{ user.first_name|default:user.username|slice:':1'|upper }}</span><div class="user-topmeta"><strong>{{ user.get_full_name|default:user.username }}</strong><span>{{ user.get_role_display }}</span></div></div>
+                </div>
+
+            </nav>
+
+        </div>
+
     </header>
-    <main class="main-content" id="main-content">
-      {% for message in messages %}<div class="alert app-alert {% if message.tags == 'error' %}alert-danger{% elif message.tags == 'success' %}alert-success{% elif message.tags == 'warning' %}alert-warning{% else %}alert-info{% endif %}" role="alert">{{ message }}</div>{% endfor %}
-      {% block content %}{% endblock %}
-      <footer class="app-footer"><span>© {% now 'Y' %} Secure Voting System</span><span>Module 1 · Account & Identity Management</span></footer>
-    </main>
-  </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="app-main">
+
+        <header class="app-topbar">
+
+            <div class="d-flex align-items-center gap-3">
+
+                <div>
+                    <div class="topbar-eyebrow">
+                        SECURE VOTING SYSTEM
+                    </div>
+
+                    <div class="topbar-title">
+                        {% block topbar_title %}
+                        Dashboard
+                        {% endblock %}
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="topbar-right">
+
+                <span class="topbar-dot"></span>
+
+                <span class="topbar-session">
+                    Session active
+                </span>
+
+                <span class="topbar-separator"></span>
+
+                <span class="user-avatar">
+                    {{ user.first_name|default:user.username|slice:':1'|upper }}
+                </span>
+
+                <div class="user-topmeta">
+                    <strong>
+                        {{ user.get_full_name|default:user.username }}
+                    </strong>
+
+                    <span>
+                        {{ user.get_role_display }}
+                    </span>
+                </div>
+
+            </div>
+
+        </header>
+
+        <main class="main-content" id="main-content">
+
+            {% for message in messages %}
+            <div class="alert app-alert
+                {% if message.tags == 'error' %}alert-danger
+                {% elif message.tags == 'success' %}alert-success
+                {% elif message.tags == 'warning' %}alert-warning
+                {% else %}alert-info{% endif %}"
+                role="alert">
+                {{ message }}
+            </div>
+            {% endfor %}
+
+            {% block content %}{% endblock %}
+
+            <footer class="app-footer">
+                <span>
+                    © {% now 'Y' %} Secure Voting System
+                </span>
+
+                <span>
+                    Account & Election Management
+                </span>
+            </footer>
+
+        </main>
+
+    </div>
+
 </div>
+
 {% else %}
-<header class="auth-topbar"><a class="brand auth-brand" href="{% url 'home' %}"><span class="brand-icon"><svg class="icon"><use href="#i-shield"></use></svg></span><span class="brand-text"><strong>Secure Voting System</strong></span></a><span class="auth-topnote"><svg class="icon"><use href="#i-lock"></use></svg> Secure account portal</span></header>
+
+<!-- UNAUTHENTICATED USER LAYOUT -->
+
+<header class="auth-topbar">
+
+    <a class="brand auth-brand" href="{% url 'home' %}">
+        <span class="brand-icon">
+            <svg class="icon">
+                <use href="#i-shield"></use>
+            </svg>
+        </span>
+
+        <span class="brand-text">
+            <strong>Secure Voting System</strong>
+        </span>
+    </a>
+
+    <span class="auth-topnote">
+        <svg class="icon">
+            <use href="#i-lock"></use>
+        </svg>
+        Secure account portal
+    </span>
+
+</header>
+
 <main class="auth-container">
-  {% for message in messages %}<div class="alert app-alert {% if message.tags == 'error' %}alert-danger{% elif message.tags == 'success' %}alert-success{% else %}alert-info{% endif %}" role="alert">{{ message }}</div>{% endfor %}
-  {% block auth_content %}{% endblock %}
+
+    {% for message in messages %}
+    <div class="alert app-alert
+        {% if message.tags == 'error' %}alert-danger
+        {% elif message.tags == 'success' %}alert-success
+        {% else %}alert-info{% endif %}"
+        role="alert">
+        {{ message }}
+    </div>
+    {% endfor %}
+
+    {% block auth_content %}{% endblock %}
+
 </main>
-<footer class="auth-footer">© {% now 'Y' %} Secure Voting System · Secure account access</footer>
+
+<footer class="auth-footer">
+    © {% now 'Y' %} Secure Voting System · Secure account access
+</footer>
+
 {% endif %}
+
 <script src="{% static 'js/voting-modern.js' %}" defer></script>
+
 {% block extra_js %}{% endblock %}
+
 </body>
 </html>

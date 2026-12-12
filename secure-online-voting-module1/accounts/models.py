@@ -26,13 +26,33 @@ class User(AbstractUser):
         return self.username
 
 
+
 class VoterProfile(models.Model):
     class Verification(models.TextChoices):
         PENDING = "PENDING", "Pending"
         APPROVED = "APPROVED", "Approved"
         REJECTED = "REJECTED", "Rejected"
 
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="voter_profile")
+    nid_number = models.CharField(
+        max_length=17,
+        unique=True,
+        null=True,
+        blank=True
+    )
+
+    nid_document = models.FileField(
+        upload_to="nid_documents/",
+        blank=True
+    )
+
+    nid_matched = models.BooleanField(default=False)
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="voter_profile"
+    )
+
     institutional_id = models.CharField(max_length=30, unique=True)
     department = models.CharField(max_length=100, blank=True)
     # NULL is required for existing voters who registered before the DOB feature.
