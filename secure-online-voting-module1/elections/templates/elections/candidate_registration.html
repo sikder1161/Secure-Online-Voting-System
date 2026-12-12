@@ -1,0 +1,87 @@
+
+{% extends "base.html" %}
+
+{% block title %}Candidate Registration{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-3">
+
+    <div class="mb-4">
+        <h2 class="fw-bold">Candidate Self-Registration</h2>
+        <p class="text-muted">
+            Apply to become a candidate in an upcoming election.
+            Your application will be reviewed by the Election Admin.
+        </p>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+
+            {% if elections %}
+
+            <form method="post">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Select Election
+                    </label>
+
+                    <select name="election_id"
+                            class="form-select"
+                            required>
+
+                        <option value="">
+                            Choose an election
+                        </option>
+
+                        {% for election in elections %}
+                        <option value="{{ election.pk }}">
+                            {{ election.title }}
+                        </option>
+                        {% endfor %}
+
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Candidate Statement
+                    </label>
+
+                    <textarea
+                        name="statement"
+                        class="form-control"
+                        rows="5"
+                        maxlength="500"
+                        placeholder="Explain why you want to become a candidate."
+                        required
+                    ></textarea>
+
+                    <small class="text-muted">
+                        Maximum 500 characters.
+                    </small>
+                </div>
+
+                <button type="submit"
+                        class="btn btn-primary">
+                    Submit Application
+                </button>
+
+            </form>
+
+            {% else %}
+
+            <div class="alert alert-info">
+                No elections are currently accepting candidate applications.
+            </div>
+
+            {% endif %}
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

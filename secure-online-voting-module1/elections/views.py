@@ -1,4 +1,4 @@
-from django.contrib import messages
+﻿from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
@@ -691,7 +691,7 @@ def election_delete(request, pk):
     return redirect("elections:list")
 
 
-# FR12 — Election Result Review
+# FR12 â€” Election Result Review
 
 @login_required
 def election_results(request, pk):
@@ -763,7 +763,7 @@ def election_results(request, pk):
     )
 
 
-# FR12 — Controlled Result Publication
+# FR12 â€” Controlled Result Publication
 
 @login_required
 @require_POST
@@ -839,3 +839,115 @@ def results_list(request):
         "elections/results_list.html",
         {"elections": elections},
     )
+
+# Q3 - Candidate Self Registration
+
+from .models import CandidateApplication
+from accounts.models import VoterProfile
+
+
+@login_required
+def candidate_registration(request):
+    if request.user.role != "VOTER":
+        return HttpResponseForbidden("Only voters can apply.")
+
+    profile = VoterProfile.objects.filter(
+        user=request.user
+    ).first()
+
+    if not profile or not profile.can_vote:
+        return HttpResponseForbidden(
+            "Verified voter account required."
+        )
+
+    elections = Election.objects.filter(
+        status=Election.Status.DRAFT,
+        starts_at__gt=timezone.now()
+    )
+
+    if request.method == "POST":
+        election = get_object_or_404(
+            elections,
+            pk=request.POST.get("election_id")
+        )
+
+        statement = request.POST.get("statement", "").strip()
+
+        if not statement or len(statement) > 500:
+            messages.error(
+                request,
+                "Statement must contain 1 to 500 characters."
+            )
+        else:
+            application, created = (
+                CandidateApplication.objects.get_or_create(
+                    election=election,
+                    applicant=request.user,
+                    defaults={"statement": statement}
+                )
+            )
+
+            if created:
+                messages.success(
+                    request,
+                    "Candidate application submitted successfully."
+                )
+            else:
+                messages.warning(
+                    request,
+                    "You have already applied for this election."
+                )
+
+            return redirect("elections:candidate_registration")
+
+    return render(
+        request,
+        "elections/candidate_registration.html",
+        {"elections": elections}
+    )
+
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
+
+from accounts.models import User, VoterProfile
+from accounts.forms import NIDUploadForm
+
+
+@login_required
+def upload_nid(request):
+    if request.user.role != User.Role.VOTER:
+        raise PermissionDenied("Only voters can upload NID.")
+
+    # Email must be verified before NID upload.
+    from .email_otp import email_is_verified
+
+    if not email_is_verified(request.user):
+        messages.error(request, "Please verify your email first.")
+        return redirect("accounts:dashboard")
+
+    profile = get_object_or_404(VoterProfile, user=request.user)
+
+    if request.method == "POST":
+        form = NIDUploadForm(
+            request.POST,
+            request.FILES,
+            instance=profile
+        )
+
+        if form.is_valid():
+            profile = form.save(commit=False)
+            profile.nid_matched = False
+            profile.save()
+            messages.success(request, "NID uploaded for verification.")
+            return redirect("accounts:dashboard")
+    else:
+        form = NIDUploadForm(instance=profile)
+
+    return render(
+        request,
+        "accounts/upload_nid.html",
+        {"form": form}
+    )
+

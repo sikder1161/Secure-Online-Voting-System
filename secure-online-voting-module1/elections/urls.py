@@ -67,5 +67,12 @@ urlpatterns = [
         views.results_list,
         name="results_list"
     ),
+    # Q3 - Candidate Self Registration
+path(
+    "candidate/register/",
+    views.candidate_registration,
+    name="candidate_registration"
+),
+path("nid/upload/", views.upload_nid, name="upload_nid"),
 ]
 
